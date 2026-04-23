@@ -37,35 +37,61 @@ $(document).ready(function () {
         e.preventDefault();
         var url=$(this).attr('action');
         var data=$(this).serialize();
+        console.log("Form data:", data);
+        
         $.ajax({
             url:url,
             data:data,
             dataType:'JSON',
             type:'POST',
+            timeout: 15000,
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            },
             beforeSend:function(){
-                $("#buttonsimpan").html("process..");
+                console.log("Sending request...");
+                $("#buttonsimpan").html("<i class='fa fa-spinner fa-spin'></i> Mengirim...");
                 $("input,#buttonsimpan,#buttonreset").attr('disabled',true);
             },
-            success:function (e) {
-                if (e=='success'){
-                    alert('Berhasil Memasukan Data!');
+            success:function (response) {
+                console.log("Response:", response);
+                if (response && response.status == 'success'){
+                    alert(response.message);
                     setTimeout(function () {
                         location.reload();
-                    },100);
-                }else if (e=='ada data'){
-                    alert('Data tidak Boleh sama!');
-                    setTimeout(function () {
-                        location.reload();
-                    },100);
-                }else if (e=='failed'){
-                    alert('Gagal Memasukan data!');
-                    setTimeout(function () {
-                        location.reload();
-                    },100);
+                    },500);
+                }else if (response && response.status == 'error'){
+                    alert('❌ ' + response.message);
+                    console.error("Error response:", response);
+                    $("#buttonsimpan").html("<i class='fa fa-save'></i> Simpan");
+                    $("input,#buttonsimpan,#buttonreset").attr('disabled',false);
                 }else{
-                    alert('Berhasil Update Data!');
-                    window.location.href=e;
+                    alert('Response tidak valid');
+                    console.error("Invalid response:", response);
+                    $("#buttonsimpan").html("<i class='fa fa-save'></i> Simpan");
+                    $("input,#buttonsimpan,#buttonreset").attr('disabled',false);
                 }
+            },
+            error: function(xhr, status, error) {
+                console.error("AJAX Error - Status:", xhr.status, "Error:", error, "Response:", xhr.responseText);
+                
+                var errMsg = '';
+                if (status === 'timeout') {
+                    errMsg = '⏱️ Waktu tunggu habis (timeout). Cek koneksi database Anda!';
+                } else if (xhr.status === 0) {
+                    errMsg = '❌ Tidak bisa menghubungi server. Cek apakah server berjalan.';
+                } else if (xhr.status === 500) {
+                    errMsg = '❌ Error server (500). Cek error log.';
+                } else if (xhr.status === 404) {
+                    errMsg = '❌ File tidak ditemukan (404).';
+                } else {
+                    errMsg = '❌ Error: ' + error + ' (Status: ' + xhr.status + ')';
+                }
+                
+                alert(errMsg);
+                console.error("Full error response:", xhr.responseText);
+                $("#buttonsimpan").html("<i class='fa fa-save'></i> Simpan");
+                $("input,#buttonsimpan,#buttonreset").attr('disabled',false);
             }
         })
     })
@@ -78,18 +104,22 @@ $(document).ready(function () {
             data:data,
             dataType:'JSON',
             type:'POST',
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            },
             beforeSend:function(){
                 $("#buttonsimpan").html("process..");
                 $("input,#buttonsimpan,#buttonreset").attr('disabled',true);
             },
-            success:function(e){
-                if (e=='success') {
+            success:function(response){
+                if (response.status == 'success') {
                     location.reload();
                 }else{
-                    $('#value').html(e);
-                        $('#alert').slideDown('slow', function() {
+                    $('#value').html(response.message);
+                    $('#alert').slideDown('slow', function() {
                         setTimeout(function () {
-                            location.reload();
+                            $("#buttonsimpan").html("<i class='fa fa-lock'></i> Login");
+                            $("input,#buttonsimpan,#buttonreset").attr('disabled',false);
                         },1500);
                     });
                 }
